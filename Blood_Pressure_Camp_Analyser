@@ -35,6 +35,22 @@ struct BPFile
     int id, age, sys, dia, pulse;
     char name[50], date[30];
 };
+void writeStructFile(const ParticipantInfo &p)
+{
+    ofstream out("participant.txt", ios::out | ios::app);
+    if (!out) { cout << "File error.\n"; return; }
+    out << p.id << "|" << p.name << "|" << p.age << endl;
+    out.close();
+    cout << "Structure data saved.\n";
+}
+void readStructFile()
+{
+    ifstream in("participant.txt", ios::in);
+    if (!in) { cout << "File not found.\n"; return; }
+    string line;
+    while (getline(in, line)) cout << line << endl;
+    in.close();
+}
 class ScreenRecord
 {
 private:
@@ -93,6 +109,9 @@ public:
     int getID() { return id; }
     int getSys() { return sys; }
     int getDia() { return dia; }
+    int getAge() { return age; }
+    int getPulse() { return pulse; }
+    string getDate() { return date; }
     string getName() { return name; }
     inline void display()
     {
@@ -139,8 +158,24 @@ public:
     void writeFile(ofstream &out)
     {
         out << id << "|" << name << "|" << age << "|"
-            << sys << "|" << dia << "|" << pulse << "|"
-            << date << endl;
+            << sys << "|" << dia << "|" << pulse << "|" << date << endl;
+    }
+    void saveClassFile()
+    {
+        ofstream out("class_records.txt", ios::out | ios::app);
+        if (!out) { cout << "File error.\n"; return; }
+        writeFile(out);
+        out.close();
+        cout << "Class record saved.\n";
+    }
+    static void readClassFile()
+    {
+        ifstream in("class_records.txt", ios::in);
+        if (!in) { cout << "File not found.\n"; return; }
+        string line;
+        while (getline(in, line)) cout << line << endl;
+        cout << "File status: " << in.good() << "\n";
+        in.close();
     }
     friend void showPrivate(ScreenRecord r);
     friend class CampAdmin;
@@ -243,7 +278,7 @@ void summary()
 }
 void saveText()
 {
-    ofstream out("records.txt", ios::out);
+    ofstream out("records.txt", ios::out | ios::trunc);
     if (!out)
     {
         cout << "File error.\n";
@@ -303,7 +338,10 @@ void saveBinary()
         b.id = records[i].getID();
         b.sys = records[i].getSys();
         b.dia = records[i].getDia();
+        b.age = records[i].getAge();
+        b.pulse = records[i].getPulse();
         strncpy(b.name, records[i].getName().c_str(), 49);
+        strncpy(b.date, records[i].getDate().c_str(), 29);
         out.write((char*)&b, sizeof(b));
     }
     out.close();
@@ -320,7 +358,9 @@ void readBinary()
     BPFile b;
     while (in.read((char*)&b, sizeof(b)))
         cout << "\nID: " << b.id << " Name: " << b.name
-             << " BP: " << b.sys << "/" << b.dia << endl;
+             << " Age: " << b.age << " BP: " << b.sys << "/" << b.dia
+             << " Pulse: " << b.pulse << " Date: " << b.date << endl;
+    cout << "Read status: " << in.eof() << endl;
     in.close();
 }
 void randomFile()
@@ -343,7 +383,8 @@ void randomFile()
     in.seekg((pos - 1) * sizeof(b), ios::beg);
     if (in.read((char*)&b, sizeof(b)))
         cout << "ID: " << b.id << " Name: " << b.name
-             << " BP: " << b.sys << "/" << b.dia << endl;
+             << " Age: " << b.age << " BP: " << b.sys << "/" << b.dia
+             << " Pulse: " << b.pulse << " Date: " << b.date << endl;
     else
         cout << "Record not found.\n";
     in.close();
@@ -357,7 +398,7 @@ void pointerDemo()
     int **pp = &p;
     cout << "\nPointer to pointer: " << **pp;
     void *vp = &a[1];
-    cout << "\nVoid pointer: " << (int)vp;
+    cout << "\nVoid pointer: " << vp;
     int *np = nullptr;
     cout << "\nNull pointer: " << (np == nullptr);
     int *wild;                  
@@ -414,12 +455,17 @@ void constructorDemo()
     ScreenRecord a;
     ScreenRecord b(101, "Aman", 21);
     ScreenRecord c(b);
+    ScreenRecord d(102);
     cout << "\nDefault constructor:";
     a.display();
     cout << "\nParameterized constructor:";
     b.display();
     cout << "\nCopy constructor:";
     c.display();
+    cout << "\nConstructor with default arguments:";
+    d.display();
+    cout << "\nNormal function (not a constructor): ";
+    b.changeName();
 }
 void functionDemo()
 {
@@ -442,6 +488,8 @@ void structureDemo()
     cout << "\nStructure: " << p.id << " "
          << p.name << " " << p.age;
     cout << "\nUnion phone: " << c.phone << endl;
+    writeStructFile(p);
+    readStructFile();
 }
 int main()
 {
@@ -465,6 +513,9 @@ int main()
         cout << "14. Friend Function and Class\n";
         cout << "15. Structure and Union\n";
         cout << "16. Class String Function\n";
+        cout << "17. Class File Save (Append Mode)\n";
+        cout << "18. Read Class File\n";
+        cout << "19. Structure File Operations\n";
         cout << "0. Exit\n";
         cout << "Enter choice: ";
         cin >> choice;
@@ -495,11 +546,15 @@ int main()
                 break;
             case 15: structureDemo(); break;
             case 16:
-                if (n > 0)
-                    records[0].changeName();
-                else
-                    cout << "Add a record first.\n";
+                if (n > 0) records[0].changeName();
+                else cout << "Add a record first.\n";
                 break;
+            case 17:
+                if (n > 0) records[0].saveClassFile();
+                else cout << "Add a record first.\n";
+                break;
+            case 18: ScreenRecord::readClassFile(); break;
+            case 19: structureDemo(); break;
             case 0:
                 cout << "Program closed.\n";
                 break;
